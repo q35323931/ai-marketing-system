@@ -1,0 +1,676 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// 用户模型（融合版：基础字段保留 + tauri 的订阅/验证字段）
+// ============================================
+model User {
+  id                    Int              @id @default(autoincrement())
+  username              String           @unique
+  passwordHash          String           @map("password_hash")
+  email                 String?          @unique
+  phone                 String?          @unique
+  nickname              String?
+  avatarUrl             String?          @map("avatar_url")
+  emailVerified         Boolean          @default(false)          @map("email_verified")
+  emailVerifiedAt       DateTime?        @map("email_verified_at")
+  phoneVerified         Boolean          @default(false)          @map("phone_verified")
+  phoneVerifiedAt       DateTime?        @map("phone_verified_at")
+  subscriptionPlan      String           @default("free")         @map("subscription_plan")
+  subscriptionStatus    String           @default("inactive")     @map("subscription_status")
+  subscriptionExpiresAt DateTime?        @map("subscription_expires_at")
+  lastLoginAt           DateTime?        @map("last_login_at")
+  lastLoginIp           String?          @map("last_login_ip")
+  createdAt             DateTime         @default(now())          @map("created_at")
+  updatedAt             DateTime         @updatedAt               @map("updated_at")
+
+  surveys               Survey[]
+  contents              Content[]
+  agentTasks            AgentTask[]
+  platformConfigs       PlatformConfig[]
+  platformAuths         PlatformAuth[]
+  auditLogs             AuditLog[]
+  subscriptions         Subscription[]
+  apiUsages             ApiUsage[]
+  publishTasks          PublishTask[]
+  productAssets         ProductAsset[]
+  personAssets          PersonAsset[]
+  sceneAssets           SceneAsset[]
+  marketingPosters      MarketingPoster[]
+  marketingVideos       MarketingVideo[]
+  contentCalendars      ContentCalendar[]
+  brandVoices           BrandVoice[]
+  contentHistory        ContentHistory[]
+  analysisReports       AnalysisReport[]
+  marketingPlans        MarketingPlan[]
+  promptTemplates       PromptTemplate[]
+  audioAssets           AudioAsset[]
+  platformAccounts      PlatformAccount[]
+}
+
+// ============================================
+// 调研问卷（保留现有）
+// ============================================
+model Survey {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  industry      String    // JSON string
+  audience      String    // JSON string
+  marketing     String    // JSON string
+  data          String?   // JSON string
+  assets        String?   // JSON string
+  completedAt   DateTime? @map("completed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis      Analysis?
+  analysisReports AnalysisReport[]
+  marketingPlans  MarketingPlan[]
+  platformData    PlatformData[]
+  products        Product[]
+}
+
+// ============================================
+// 分析报告（保留现有）
+// ============================================
+model Analysis {
+  id              Int       @id @default(autoincrement())
+  surveyId        Int       @unique @map("survey_id")
+  overallScore    Int?      @map("overall_score")
+  dimensionScores String    @map("dimension_scores")
+  gaps            String
+  recommendations String
+  generatedAt     DateTime  @default(now()) @map("generated_at")
+
+  survey          Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// 趋势采集（保留现有）
+// ============================================
+model Trend {
+  id            Int       @id @default(autoincrement())
+  source        String
+  trendName     String    @map("trend_name")
+  tags          String?
+  engagement    Int?
+  format        String?
+  keyElements   String?   @map("key_elements")
+  city          String?
+  industry      String?
+  collectedAt   DateTime  @default(now()) @map("collected_at")
+}
+
+// ============================================
+// 内容（保留现有，增加 imageUrl/style 字段）
+// ============================================
+model Content {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  surveyId      Int?      @map("survey_id")
+  analysisId    Int?      @map("analysis_id")
+  title         String?
+  type          String
+  platform      String?
+  contentData   String    @map("content_data")
+  videoScheme   String?   @map("video_scheme")
+  imageUrl      String?   @map("image_url")
+  style         String?
+  tokensUsed    Int?      @map("tokens_used")
+  apiCost       Float?    @map("api_cost")
+  status        String    @default("draft")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  distributions Distribution[]
+}
+
+// ============================================
+// 分发（保留现有）
+// ============================================
+model Distribution {
+  id            Int       @id @default(autoincrement())
+  contentId     Int       @map("content_id")
+  platform      String
+  status        String    @default("pending")
+  postUrl       String?   @map("post_url")
+  postId        String?   @map("post_id")
+  publishedAt   DateTime? @map("published_at")
+  error         String?
+  retryCount    Int       @default(0) @map("retry_count")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  content       Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  metrics       Metric[]
+}
+
+// ============================================
+// 指标追踪（保留现有）
+// ============================================
+model Metric {
+  id             Int       @id @default(autoincrement())
+  distributionId Int       @map("distribution_id")
+  platform       String
+  views          Int       @default(0)
+  likes          Int       @default(0)
+  comments       Int       @default(0)
+  shares         Int       @default(0)
+  clicks         Int       @default(0)
+  conversions    Int       @default(0)
+  wantCount      Int       @default(0) @map("want_count")
+  inquiries      Int       @default(0)
+  recordedAt     DateTime  @default(now()) @map("recorded_at")
+
+  distribution   Distribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// 智能体任务（保留现有）
+// ============================================
+model AgentTask {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @map("user_id")
+  workflow     String    // JSON: 工作流配置
+  status       String    @default("pending")  // pending/running/success/failed
+  triggerType  String    @map("trigger_type") // scheduled/hotspot/manual
+  result       String?   // JSON: 执行结果
+  auditLog     String?   @map("audit_log")    // JSON: 审计日志
+  startedAt    DateTime? @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// 平台配置（保留现有）
+// ============================================
+model PlatformConfig {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  platform   String
+  apiKey     String?   @map("api_key")
+  config     String?   // JSON: 平台配置
+  status     String    @default("inactive") // inactive/active/error
+  lastSyncAt DateTime? @map("last_sync_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// 平台认证（保留现有）
+// ============================================
+model PlatformAuth {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  platform    String    // xiaohongshu/zhihu/douyin/kuaishou/toutiao/bilibili
+  authType    String    @map("auth_type") // cookie/token/session
+  authData    String    @map("auth_data") // 加密存储的认证数据
+  accountInfo String?   @map("account_info") // JSON: 用户名/头像/粉丝数
+  status      String    @default("expired") // active/expired
+  lastLoginAt DateTime? @map("last_login_at")
+  expiresAt   DateTime? @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+}
+
+// ============================================
+// 审计日志（保留现有）
+// ============================================
+model AuditLog {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  action      String    // 操作类型
+  resource    String?   // 资源类型
+  resourceId  Int?      @map("resource_id")
+  result      String    // success/failed
+  detail      String?   // JSON: 详细信息
+  ipAddress   String?   @map("ip_address")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// 系统配置（保留现有）
+// ============================================
+model SystemConfig {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique  // e.g. 'dashscope_api_key', 'bailian_model'
+  value     String   // The config value
+  category  String   // 'ai', 'platform', 'system'
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+}
+
+// ============================================
+// 以下模型从 ai-marketing-tauri 迁入
+// ============================================
+
+// 订阅管理
+model Subscription {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  plan          String
+  status        String    @default("active")
+  amount        Float
+  currency      String    @default("CNY")
+  interval      String    @default("month")
+  paymentMethod String?   @map("payment_method")
+  lastPaymentAt DateTime? @map("last_payment_at")
+  nextBillingAt DateTime? @map("next_billing_at")
+  cancelledAt   DateTime? @map("cancelled_at")
+  cancelReason  String?   @map("cancel_reason")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// API 用量追踪
+model ApiUsage {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  action     String
+  model      String?
+  tokensUsed Int?     @map("tokens_used")
+  cost       Float?
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// 邮箱验证码
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+}
+
+// 调研中的产品信息（从 tauri）
+model Product {
+  id             Int      @id @default(autoincrement())
+  surveyId       Int      @map("survey_id")
+  name           String
+  category       String?
+  priceRange     String?  @map("price_range")
+  targetAudience String?  @map("target_audience")
+  usp            String?  // 独特卖点
+  competitors    String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  survey         Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+// 平台数据（从 tauri）
+model PlatformData {
+  id            Int      @id @default(autoincrement())
+  surveyId      Int      @map("survey_id")
+  platform      String
+  followers     Int      @default(0)
+  avgViews      Int      @default(0)  @map("avg_views")
+  avgEngagement Int      @default(0)  @map("avg_engagement")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  survey        Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+// 分析报告（tauri版，更详细的报告）
+model AnalysisReport {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  surveyId       Int?     @map("survey_id")
+  platformScores String?  @map("platform_scores")
+  estimatedReach String?  @map("estimated_reach")
+  suggestions    String?
+  tokensUsed     Int?     @map("tokens_used")
+  apiCost        Float?   @map("api_cost")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  survey         Survey?  @relation(fields: [surveyId], references: [id])
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// 营销规划（从 tauri）
+model MarketingPlan {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  surveyId   Int?     @map("survey_id")
+  shortTerm  String?  @map("short_term")
+  midTerm    String?  @map("mid_term")
+  longTerm   String?  @map("long_term")
+  tokensUsed Int?     @map("tokens_used")
+  apiCost    Float?   @map("api_cost")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  survey     Survey?  @relation(fields: [surveyId], references: [id])
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 内容历史（从 tauri）
+model ContentHistory {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  type       String
+  platform   String?
+  topic      String?
+  style      String?
+  content    String?
+  imageUrl   String?  @map("image_url")
+  tokensUsed Int?     @map("tokens_used")
+  apiCost    Float?   @map("api_cost")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+}
+
+// 平台账号管理（从 tauri）
+model PlatformAccount {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @map("user_id")
+  platform     String
+  username     String
+  passwordHash String        @default("") @map("password_hash") // 加密存储
+  status       String        @default("active")
+  lastLoginAt  DateTime?     @map("last_login_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publishTasks PublishTask[]
+
+  @@unique([userId, platform])
+  @@index([userId])
+}
+
+// 发布任务（从 tauri）
+model PublishTask {
+  id                Int             @id @default(autoincrement())
+  userId            Int             @map("user_id")
+  platform          String
+  title             String
+  content           String
+  tags              String?
+  status            String          @default("pending") // pending/processing/success/failed
+  errorMessage      String?         @map("error_message")
+  scheduledTime     DateTime        @default(now())     @map("scheduled_time")
+  publishedAt       DateTime?       @map("published_at")
+  createdAt         DateTime        @default(now())     @map("created_at")
+  updatedAt         DateTime        @updatedAt          @map("updated_at")
+
+  platformAccount   PlatformAccount? @relation(fields: [platformAccountId], references: [id])
+  platformAccountId Int?            @map("platform_account_id")
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================
+// 营销素材资产管理（从 tauri）
+// ============================================
+
+// 产品素材
+model ProductAsset {
+  id             Int              @id @default(autoincrement())
+  userId         Int              @map("user_id")
+  name           String           // 产品名称
+  description    String?          // 产品描述/卖点
+  imageUrl       String           @map("image_url")         // 产品原图 URL
+  bgRemovedUrl   String?          @map("bg_removed_url")    // 去背景 URL
+  category       String?
+  tags           String?
+  status         String           @default("processing")    // processing/ready/failed
+  metadata       String?          // JSON 元数据
+  createdAt      DateTime         @default(now())           @map("created_at")
+  updatedAt      DateTime         @updatedAt                @map("updated_at")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  marketingPosters MarketingPoster[] @relation("PosterProduct")
+  marketingVideos  MarketingVideo[] @relation("VideoProduct")
+
+  @@index([userId])
+  @@index([status])
+}
+
+// 人物素材
+model PersonAsset {
+  id             Int              @id @default(autoincrement())
+  userId         Int              @map("user_id")
+  name           String?          // 人物名称/描述
+  imageUrl       String           @map("image_url")
+  bgRemovedUrl   String?          @map("bg_removed_url")
+  pose           String?          // 姿势描述
+  style          String?          // 风格（写实/卡通等）
+  tags           String?
+  status         String           @default("processing")
+  metadata       String?          // JSON 元数据
+  createdAt      DateTime         @default(now())           @map("created_at")
+  updatedAt      DateTime         @updatedAt                @map("updated_at")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  marketingPosters MarketingPoster[] @relation("PosterPerson")
+  marketingVideos  MarketingVideo[] @relation("VideoPerson")
+
+  @@index([userId])
+  @@index([status])
+}
+
+// 场景素材
+model SceneAsset {
+  id             Int              @id @default(autoincrement())
+  userId         Int              @map("user_id")
+  name           String           // 场景名称
+  description    String?          // 场景描述
+  imageUrl       String           @map("image_url")
+  style          String?          // 风格（现代/复古/自然等）
+  tags           String?
+  status         String           @default("processing")
+  metadata       String?          // JSON 元数据
+  createdAt      DateTime         @default(now())           @map("created_at")
+  updatedAt      DateTime         @updatedAt                @map("updated_at")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  marketingPosters MarketingPoster[] @relation("PosterScene")
+  marketingVideos  MarketingVideo[] @relation("VideoScene")
+
+  @@index([userId])
+  @@index([status])
+}
+
+// AI 生成海报
+model MarketingPoster {
+  id             Int            @id @default(autoincrement())
+  userId         Int            @map("user_id")
+  title          String
+  productId      Int?           @map("product_id")
+  personId       Int?           @map("person_id")
+  sceneId        Int?           @map("scene_id")
+  imageUrl       String         @map("image_url")
+  prompt         String?        // AI 生成提示词
+  style          String?
+  status         String         @default("processing") // processing/ready/failed
+  errorMessage   String?        @map("error_message")
+  metadata       String?        // JSON 元数据
+  createdAt      DateTime       @default(now())        @map("created_at")
+  updatedAt      DateTime       @updatedAt             @map("updated_at")
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        ProductAsset?  @relation("PosterProduct", fields: [productId], references: [id])
+  person         PersonAsset?   @relation("PosterPerson", fields: [personId], references: [id])
+  scene          SceneAsset?    @relation("PosterScene", fields: [sceneId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================
+// 品牌语气管理 (Brand Voice)
+// ============================================
+model BrandVoice {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  name           String   // 语气名称
+  tone           String   // professional/casual/authoritative/warm/humorous
+  description    String?  // 语气描述
+  keywords       String?  // JSON: 品牌关键词
+  styleRules     String?  // JSON: 风格规则
+  examples       String?  // JSON: 示例内容（few-shot learning）
+  forbiddenWords String?  // JSON: 禁用词列表
+  isActive       Boolean  @default(false)  @map("is_active")
+  createdAt      DateTime @default(now())  @map("created_at")
+  updatedAt      DateTime @updatedAt       @map("updated_at")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+// ============================================
+// 内容日历 (Content Calendar)
+// ============================================
+model ContentCalendar {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  title          String   // 内容标题
+  content        String?  // 内容正文
+  platform       String   // 目标平台
+  scheduledTime  DateTime @map("scheduled_time") // 计划发布时间
+  status         String   @default("draft") // draft/scheduled/published/cancelled
+  tags           String?  // JSON: 标签列表
+  imageUrl       String?  @map("image_url")
+  videoUrl       String?  @map("video_url")
+  voiceId        String?  @map("voice_id") // 关联的品牌语气 ID
+  sourceContent  String?  @map("source_content") // 来源 Content Remix ID
+  publishUrl     String?  @map("publish_url") // 发布后的链接
+  publishTaskId  Int?     @map("publish_task_id") // 关联的发布任务 ID
+  notes          String?  // 备注
+  createdAt      DateTime @default(now())  @map("created_at")
+  updatedAt      DateTime @updatedAt       @map("updated_at")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([scheduledTime])
+  @@index([platform])
+}
+
+// AI 生成视频
+model MarketingVideo {
+  id             Int            @id @default(autoincrement())
+  userId         Int            @map("user_id")
+  title          String
+  productId      Int?           @map("product_id")
+  personId       Int?           @map("person_id")
+  sceneId        Int?           @map("scene_id")
+  videoUrl       String         @map("video_url")
+  thumbnailUrl   String?        @map("thumbnail_url")
+  prompt         String?        // AI 生成提示词
+  duration       Int?           // 时长（秒）
+  style          String?
+  status         String         @default("processing") // processing/generating/ready/failed
+  errorMessage   String?        @map("error_message")
+  metadata       String?        // JSON 元数据
+  createdAt      DateTime       @default(now())        @map("created_at")
+  updatedAt      DateTime       @updatedAt             @map("updated_at")
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        ProductAsset?  @relation("VideoProduct", fields: [productId], references: [id])
+  person         PersonAsset?   @relation("VideoPerson", fields: [personId], references: [id])
+  scene          SceneAsset?    @relation("VideoScene", fields: [sceneId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================
+// Prompt 模板管理（核心模块）
+// ============================================
+model PromptTemplate {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  name           String   // 模板名称
+  platform       String   // 目标平台
+  contentType    String   @map("content_type") // copywriting/image/video
+  template       String   // Prompt 模板，支持变量 {{productName}} {{features}} {{audience}}
+  variables      String?  // JSON: 可用变量列表
+  description    String?  // 模板说明
+  isDefault      Boolean  @default(false) @map("is_default") // 系统默认
+  isActive       Boolean  @default(true) @map("is_active") // 是否启用
+  version        Int      @default(1) // 版本号
+  usageCount     Int      @default(0) @map("usage_count") // 使用次数
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([platform])
+  @@index([contentType])
+  @@index([isDefault])
+}
+
+// ============================================
+// 音频资产管理（音乐生成）
+// ============================================
+model AudioAsset {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  title          String   // 音频标题
+  description    String?  // 音乐描述/prompt
+  style          String?  // 风格标签
+  audioUrl       String?  @map("audio_url") // 在线 URL
+  audioHex       String?  @map("audio_hex") // hex 编码
+  localPath      String?  @map("local_path") // 本地文件路径
+  duration       Int?     // 时长（秒）
+  status         String   @default("processing") // processing/generated/failed
+  source         String?  // 来源：ai/upload
+  tags           String?  // JSON: 标签
+  metadata       String?  // JSON: 元数据
+  createdAt      DateTime @default(now())  @map("created_at")
+  updatedAt      DateTime @updatedAt       @map("updated_at")
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([style])
+}

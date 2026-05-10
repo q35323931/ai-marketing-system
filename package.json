@@ -1,0 +1,17 @@
+{
+  "name": "ai-marketing-system",
+  "version": "2.0.0",
+  "description": "AI营销全流程系统 — 一次写内容，多平台自动发布",
+  "scripts": {
+    "dev": "concurrently \"cd backend && npm run dev\" \"cd frontend && npm run dev\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "tauri:dev": "npx tauri dev",
+    "tauri:build": "npx tauri build",
+    "build:all": "cd backend && npm run build && cd ../frontend && npm run build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.1",
+    "concurrently": "^9.0.0"
+  }
+}

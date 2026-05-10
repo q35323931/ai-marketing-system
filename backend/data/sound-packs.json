@@ -1,0 +1,152 @@
+[
+  {
+    "id": 1,
+    "name": "热门 BGM",
+    "category": "bgm",
+    "tags": ["vlog", "生活", "日常"],
+    "mood": "欢快",
+    "duration": 120,
+    "bpm": 100,
+    "description": "轻松欢快的日常 BGM，适合生活分享、好物推荐"
+  },
+  {
+    "id": 2,
+    "name": "科技感电子",
+    "category": "bgm",
+    "tags": ["科技", "数码", "测评"],
+    "mood": "未来感",
+    "duration": 90,
+    "bpm": 120,
+    "description": "科技感电子音乐，适合数码产品测评、科技资讯"
+  },
+  {
+    "id": 3,
+    "name": "治愈 Lo-fi",
+    "category": "bgm",
+    "tags": ["治愈", "美食", "手工"],
+    "mood": "温暖",
+    "duration": 180,
+    "bpm": 75,
+    "description": "治愈系 Lo-fi 轻音乐，适合美食制作、手工教程"
+  },
+  {
+    "id": 4,
+    "name": "古风轻音",
+    "category": "bgm",
+    "tags": ["古风", "文化", "穿搭"],
+    "mood": "优雅",
+    "duration": 150,
+    "bpm": 60,
+    "description": "古筝与笛子的古风旋律，适合汉服、文化内容"
+  },
+  {
+    "id": 5,
+    "name": "电影感史诗",
+    "category": "bgm",
+    "tags": ["励志", "运动", "挑战"],
+    "mood": "燃",
+    "duration": 120,
+    "bpm": 140,
+    "description": "史诗级配乐，适合励志故事、运动挑战"
+  },
+  {
+    "id": 6,
+    "name": "爵士轻快",
+    "category": "bgm",
+    "tags": ["咖啡", "下午茶", "氛围"],
+    "mood": "优雅",
+    "duration": 150,
+    "bpm": 90,
+    "description": "轻快爵士乐，适合咖啡厅、下午茶氛围"
+  },
+  {
+    "id": 7,
+    "name": "快节奏口播",
+    "category": "bgm",
+    "tags": ["口播", "干货", "教程"],
+    "mood": "活力",
+    "duration": 60,
+    "bpm": 110,
+    "description": "低音量快节奏 BGM，不抢口播风头"
+  },
+  {
+    "id": 8,
+    "name": "自然环境音",
+    "category": "ambient",
+    "tags": ["冥想", "放松", "睡眠"],
+    "mood": "宁静",
+    "duration": 300,
+    "bpm": 0,
+    "description": "海浪、鸟鸣、风声等自然环境音"
+  },
+  {
+    "id": 9,
+    "name": "转场嗖嗖声",
+    "category": "sfx",
+    "tags": ["转场", "过渡"],
+    "mood": "",
+    "duration": 1,
+    "bpm": 0,
+    "description": "视频转场通用嗖嗖声，短促有力"
+  },
+  {
+    "id": 10,
+    "name": "点击确认音",
+    "category": "sfx",
+    "tags": ["UI", "交互"],
+    "mood": "",
+    "duration": 0.5,
+    "bpm": 0,
+    "description": "按钮点击、确认提示音"
+  },
+  {
+    "id": 11,
+    "name": "通知叮铃声",
+    "category": "sfx",
+    "tags": ["通知", "提醒"],
+    "mood": "",
+    "duration": 1,
+    "bpm": 0,
+    "description": "消息通知、特别提醒叮铃声"
+  },
+  {
+    "id": 12,
+    "name": "开场震撼音",
+    "category": "sfx",
+    "tags": ["开场", "震撼"],
+    "mood": "燃",
+    "duration": 2,
+    "bpm": 0,
+    "description": "视频开场震撼音效，抓人注意力"
+  },
+  {
+    "id": 13,
+    "name": "搞笑滑稽音",
+    "category": "sfx",
+    "tags": ["搞笑", "娱乐"],
+    "mood": "有趣",
+    "duration": 1.5,
+    "bpm": 0,
+    "description": "搞笑视频常用滑稽音效"
+  },
+  {
+    "id": 14,
+    "name": "心跳加速音",
+    "category": "sfx",
+    "tags": ["紧张", "悬念"],
+    "mood": "紧张",
+    "duration": 3,
+    "bpm": 0,
+    "description": "心跳声 + 紧张氛围，制造悬念"
+  },
+  {
+    "id": 15,
+    "name": "成功欢呼音",
+    "category": "sfx",
+    "tags": ["成功", "庆祝"],
+    "mood": "开心",
+    "duration": 2,
+    "bpm": 0,
+    "description": "任务成功、挑战完成的欢呼音效"
+  }
+]
